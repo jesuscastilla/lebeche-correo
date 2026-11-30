@@ -76,8 +76,9 @@ cd /volume1/stacks/roundcube && sudo /usr/local/bin/docker compose up -d --pull 
 
 - **SPF**: `v=spf1 redirect=spf.dominioabsoluto.net` (Hostalia).
 - **DKIM**: `domabs._domainkey` → TXT con la clave pública de Hostalia (selector de "Dominio Absoluto"). ⚠️ Clave actual de **1024 bits** (pendiente rotar a 2048).
-- **DMARC**: `_dmarc` → `v=DMARC1; p=none; rua=mailto:monderas@corrientelebeche.es; fo=1; adkim=s; aspf=s`.
+- **DMARC**: `_dmarc` → `v=DMARC1; p=none; fo=1; adkim=s; aspf=s`.
   - Empezar en `p=none` (monitorizar) y subir a `quarantine`/`reject` cuando todo alinee.
+  - **26-11-2026:** eliminado `rua=mailto:monderas@corrientelebeche.es` para que los informes DMARC agregados no lleguen al buzón de Monderas. Para reactivar la monitorización, volver a añadir `rua=mailto:...` (o una dirección dedicada, p. ej. `dmarc@corrientelebeche.es`). Limpieza de los informes acumulados: `scripts/limpiar-dmarc.py`.
 
 > ✅ **Verificado 2026-09-22** (cabeceras reales de Gmail): `dkim=pass`, `spf=pass`
 > y `dmarc=pass` → **la autenticación funciona y no es la causa del SPAM.** La
