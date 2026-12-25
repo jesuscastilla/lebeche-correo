@@ -1,54 +1,23 @@
-# Correo — webmail de Lebeche (Roundcube en Docker)
+# Correo y Newsletter — Asociación Lebeche
 
-> Estado (2026-11-10): ⏸️ **RETIRADO** — sustituido por **Nextcloud Mail** (`https://nube.corrientelebeche.es`).
-> El contenedor Roundcube quedó **parado** (`restart no`; imagen y datos conservados para rollback)
-> y la regla de proxy inverso «Mail Hostalia» fue **eliminada** de DSM. La cuenta
-> `monderas@corrientelebeche.es` está configurada directamente en la app **Correo** de Nextcloud
-> (IMAP `imap.dominioabsoluto.net:993` SSL · SMTP `smtp.dominioabsoluto.net:587` TLS).
-> Rollback: `docker update --restart unless-stopped roundcube && docker start roundcube`
-> + recrear la regla de proxy (ver `DEPLOY_ROUNDCUBE.md`).
->
-> Estado anterior (2026-09-16): ✅ funcionando — Roundcube desplegado en el NAS vía Docker
-> (Container Manager). Era solo la **interfaz web**: los buzones y el MX siguen en **Hostalia**.
-> Se publicaba en `https://webmail.corrientelebeche.es/` y `https://correo.corrientelebeche.es/`.
+> **Estado actual (diciembre 2026):** El correo de la asociación (`monderas@corrientelebeche.es`, alojado en **Hostalia**) se gestiona desde **Nextcloud Mail** (`https://nube.corrientelebeche.es`) y apps IMAP/SMTP. El antiguo contenedor de **Roundcube**, su base de datos `roundcube` y los subdominios `webmail.`/`correo.` fueron **retirados y limpiados definitivamente**.
 
+## Arquitectura vigente
 
-## Arquitectura
+- **Proveedor de correo (MX / buzones):** Hostalia (`mx.corrientelebeche.es`).
+- **Acceso IMAP/SMTP (clientes y Nextcloud Mail):**
+  - IMAP: `imap.dominioabsoluto.net:993` (SSL/TLS)
+  - SMTP: `smtp.dominioabsoluto.net:587` (STARTTLS)
+  - *(Usar siempre los hostnames `*.dominioabsoluto.net` del proveedor por coincidencia del certificado TLS).*
+- **Webmail oficial:** App **Correo (Mail)** integrada en Nextcloud (`https://nube.corrientelebeche.es`), aprovisionada automáticamente para el grupo `Monderas` mediante `mail-provision.sh`.
 
-- **Contenedor:** `roundcube/roundcubemail:latest` (Apache + PHP 8.4, arm64).
-- **Base de datos:** MariaDB 10 del NAS (puerto 3307), base `roundcube`.
-- **IMAP/SMTP:** `ssl://imap.dominioabsoluto.net:993` / `tls://smtp.dominioabsoluto.net:587`
-  (⚠️ hay que usar los hostnames del **proveedor**, no `…corrientelebeche.es`: el certificado TLS
-  del servidor es para `*.dominioabsoluto.net`. El puerto 465 está cerrado → 587 + STARTTLS).
-- **Publicación:** subdominios `webmail` y `correo` → Reverse Proxy de DSM → `localhost:8090`.
-- **Volúmenes:** `/volume1/stacks/roundcube/{html,config,temp}`.
-- **Contactos:** 66 importados desde Synology Contacts (PostgreSQL `synocontacts` → vCard → Roundcube).
+## Ficheros del repositorio
 
-## Ficheros del repo
-
-- `docker/compose.yaml` — stack de Roundcube (secretos en `.env`, no versionado).
-- `docker/.env.example` — plantilla de variables secretas.
-- `DEPLOY_ROUNDCUBE.md` — guía completa de despliegue y operación.
-- `GUIA_CLIENTES_CORREO.md` — cómo configurar el correo en móvil/escritorio y usar el webmail.
-- `DIAGNOSTICO_ENTREGABILIDAD.md` — diagnóstico del SPAM (2026-09-22) y plan de entregabilidad.
-- `TEMPLATE_CORREO_CALENTAMIENTO.md` — plantilla de calentamiento de reputación.
-- `TICKET_HOSTALIA.txt` — borrador de ticket a Hostalia.
-- `newsletter/` — boletín de socias autohospedado con baja en un clic.
-- `scripts/limpiar-dmarc.py` — limpieza de informes DMARC del buzón (simulación por defecto).
-
-## DNS (Cloudflare)
-
-- `CNAME webmail → tu-servidor-ddns.ejemplo.com` 🟠 **Proxied**.
-- `CNAME correo → tu-servidor-ddns.ejemplo.com` 🟠 **Proxied**.
-
-## Reverse Proxy (DSM)
-
-`Panel de control → Portal de inicio de sesión → Avanzado → Proxy inverso` (una regla por subdominio):
-
-- **Origen:** `HTTPS` · `webmail.corrientelebeche.es` · `443`  ← ⚠️ protocolo **HTTPS** (si queda en HTTP, DSM da "puerto en uso")
-- **Origen:** `HTTPS` · `correo.corrientelebeche.es` · `443`
-- **Destino:** `HTTP` · `localhost` · `8090`
-- **Certificado:** asignar **`Cloudflare Origin`** a cada regla (si no, Cloudflare en `Full (strict)` da **Error 526**).
+- `newsletter/` — Boletín de socias autohospedado (`/volume1/web/newsletter/` → `https://www.corrientelebeche.es/newsletter/`) con envío CLI (`enviar.php`) y baja en un clic (`baja.php`, RFC 8058).
+- `scripts/limpiar-dmarc.py` — Script de limpieza de informes DMARC agregados en el buzón (modo simulación por defecto).
+- `GUIA_CLIENTES_CORREO.md` — Guía de configuración del correo en clientes móviles/escritorio.
+- `DIAGNOSTICO_ENTREGABILIDAD.md` — Diagnóstico y plan de entregabilidad SPF/DKIM/DMARC.
+- `TEMPLATE_CORREO_CALENTAMIENTO.md` y `TICKET_HOSTALIA.txt` — Material auxiliar de reputación SMTP.
 
 ## Autenticación de correo (SPF / DKIM / DMARC) — ✅ configurado
 
